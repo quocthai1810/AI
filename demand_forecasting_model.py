@@ -7,31 +7,36 @@ class DemandForecaster:
     """
     Mô hình dự báo nhu cầu sử dụng Random Forest
     Có thể thay thế bằng các mô hình khác như LSTM, Prophet, etc.
+
+    Can accept an explicit list of feature columns (selected features). If none
+    provided, it falls back to a sensible default list.
     """
-    def __init__(self):
+    def __init__(self, feature_cols=None):
         self.model = RandomForestRegressor(n_estimators=100, random_state=42)
         self.scaler = StandardScaler()
         self.is_fitted = False
+        # allow injection of selected features
+        self.user_feature_cols = feature_cols
         self.feature_cols = []
 
     def prepare_features(self, df):
-        feature_cols = [
-            'is_weekend', 'month',
-            'day_of_week', 'day_of_month',
-            'sales_lag_1', 'sales_lag_7',
-            'sales_mean_7', 'sales_std_7',
-            'Discount','Price', 'Competitor Pricing','Epidemic','promotion'
-        ]
+        # If user provided a feature list, prefer that (only keep columns that exist)
+        if self.user_feature_cols is not None:
+            feature_cols = [c for c in self.user_feature_cols if c in df.columns]
+        else:
+            feature_cols = [
+                'is_weekend', 'month',
+                'day_of_week', 'day_of_month',
+                'sales_lag_1', 'sales_lag_7',
+                'sales_mean_7', 'sales_std_7',
+                'Discount','Price', 'Competitor Pricing','Epidemic','promotion'
+            ]
 
         # Giữ lại cột tồn tại
         available_cols = [c for c in feature_cols if c in df.columns]
         if len(available_cols) == 0:
             raise ValueError("Không có cột feature nào tồn tại trong DataFrame!")
         self.feature_cols = available_cols  # lưu lại
-
-        if len(available_cols) == 0:
-            raise ValueError("Không có cột feature nào tồn tại trong DataFrame!")
-
 
         X = df[available_cols].fillna(0)
         y = df['Demand'] if 'Demand' in df.columns else None

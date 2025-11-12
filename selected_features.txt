@@ -1,0 +1,7 @@
+Units Sold
+Units Ordered
+Inventory Level
+Price
+Competitor Pricing
+Discount
+Category_Furniture
